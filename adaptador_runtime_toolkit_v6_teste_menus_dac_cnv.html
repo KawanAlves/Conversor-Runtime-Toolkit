@@ -1,1 +1,1000 @@
-<!doctype html><html><head><meta charset="utf-8"><title>V6 upload pending</title></head><body>Arquivo V6 temporariamente placeholder.</body></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversor Runtime → Toolkit</title>
+<style>
+:root{--bg:#fff;--fg:#1b1b1f;--mut:#5f6368;--card:#f3f4f7;--bd:#d6d8de;--ac:#3b5bdb;--ok:#1b7f3b;--wr:#9a6700}
+@media(prefers-color-scheme:dark){:root{--bg:#15161a;--fg:#ececf1;--mut:#9aa0a6;--card:#202228;--bd:#34363f;--ac:#7c93ff;--ok:#5bd17f;--wr:#e3b341}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;padding:16px;max-width:720px;margin:auto}
+h1{font-size:1.25rem;margin:.2em 0}p.s{color:var(--mut);margin:.2em 0 1em}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;font:inherit}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.card label{display:block;font-weight:600;margin-bottom:4px}.card small{color:var(--mut);display:block;margin-bottom:6px}
+input[type=file]{width:100%}
+button.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:600 1rem system-ui}
+.out a,.out button{display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);text-align:center;text-decoration:none;font:inherit}
+.log{white-space:pre-wrap;font-size:.9rem;color:var(--wr)}.err{color:#d33}.ok{color:var(--ok)}
+</style></head><body>
+<h1>Adaptador Runtime ⇄ Toolkit</h1>
+<p class="s">Converte os arquivos de um personagem entre o app Runtime (000.dac/cnv/bin.txt) e o TapBattleModTool (anim/sprites/tables.tbs). Tudo roda no seu aparelho.</p>
+<div class="tabs"><button id="t5" class="on">.PAC → .TBMOD</button><button id="t6">ZIP Runtime → .TBMOD</button><button id="t7">Mapas PAC → .TBMOD</button><button id="t8">Menus DAC/CNV</button></div>
+
+
+
+
+
+<div id="p5">
+ <p class="s">Lê o(s) .pac direto (do ModTool ou do Runtime) e monta o .tbmod para importar no ModTool. Sem passar pelos TXT: o bit 2 dos links, as 43 tabelas e os textos saem completos.</p>
+ <div class="card"><label>Arquivos .pac</label><small>Pode escolher vários de uma vez (char01.pac, chardemo01.pac, charf0001.pac...). O nome define a pasta dentro do .tbmod.</small><input type="file" id="f_pacs" multiple accept=".pac"></div>
+ <div class="card"><label>Número e nome do personagem (opcional)</label><input type="text" id="p_num" placeholder="número (ex.: 1)" inputmode="numeric" style="width:35%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font:inherit"> <input type="text" id="p_name" placeholder="NOME" style="width:60%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font:inherit"><small>Vazio: usa o nome guardado no .pac, ou o número do charNN.</small></div>
+ <button class="go" id="g5">Gerar .tbmod</button>
+</div>
+
+<div id="p6" hidden>
+ <p class="s">Lê um ZIP extraído do Runtime, identifica as pastas (charNN, chardemoNN, charfNNNN...) e converte os arquivos binários e mídias diretamente para um .tbmod.</p>
+ <div class="card"><label>ZIP com os arquivos do Runtime</label><small>O ZIP pode conter uma ou várias pastas de personagem. Os arquivos .dac, .cnv, .bin, .png e .wav são identificados automaticamente. Arquivos .txt de análise não são usados.</small><input type="file" id="f_runtime_zip" accept=".zip,application/zip"></div>
+ <div class="card"><label>Número de destino (opcional)</label><input type="text" id="z_num" placeholder="ex.: 13" inputmode="numeric" style="width:35%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font:inherit"><small>Atualiza o sufixo das pastas relacionadas, por exemplo char00 e chardemo00 para char13 e chardemo13.</small></div>
+ <div class="card"><label>Nome do personagem (opcional)</label><input type="text" id="z_name" placeholder="NOME" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font:inherit"><small>Se vazio, será usado MOD + número.</small></div>
+ <button class="go" id="g6">Converter ZIP Runtime → .tbmod</button>
+</div>
+
+<div id="p7" hidden>
+ <p class="s">Converte os .pac de um mapa do Runtime para um único .tbmod de cenário. Selecione o backNN.pac e todos os bobjNN.pac que pertencem ao mapa. A quantidade de BOBJ é detectada automaticamente.</p>
+ <div class="card"><label>Arquivos .pac do mapa</label><small>Selecione backNN.pac e os bobjNN.pac disponíveis. Se bobj01 estiver presente, bobj00 será ignorado automaticamente. Os demais BOBJ são mantidos.</small><input type="file" id="f_map_pacs" multiple accept=".pac"></div>
+<button class="go" id="g7">Converter mapa → .tbmod</button>
+</div>
+
+<div id="p8" hidden>
+ <p class="s">Teste experimental: converte somente 000.dac e 000.cnv dos menus do Runtime para anim.tbs e sprites.tbs. As imagens PNG principais são copiadas sem alteração. Grupos SPR, BIN, PLT e dados auxiliares ficam de fora para que você possa testar o comportamento visual isoladamente.</p>
+ <div class="card"><label>ZIP do SYSTEM Runtime</label><small>Selecione o ZIP que contém as pastas common, effect, demo_NN e selectN. O conversor mantém a estrutura de pastas dos menus.</small><input type="file" id="f_system_zip" accept=".zip,application/zip"></div>
+ <button class="go" id="g8">Gerar ZIP de teste DAC + CNV</button>
+</div>
+
+<div class="card out" id="out" hidden></div>
+<div class="card log" id="log" hidden></div>
+<script>
+const __m={},__c={};
+function require(p){if(__c[p])return __c[p].exports;const mod={exports:{}};__c[p]=mod;__m[p](mod,mod.exports);return mod.exports;}
+__m['./tbconv_core.js']=function(module,exports){
+
+
+// Conversor Runtime (000.dac.txt / 000.cnv.txt / 000.bin.txt)  <->  Toolkit (anim.tbs / sprites.tbs / tables.tbs)
+// Modelo canônico = o do Toolkit (anos, quadros, comandos), em inteiros.
+
+const FIXED = 65536; // velocidades do Toolkit em ponto fixo 16.16; o Runtime as mostra divididas
+
+// ---------------------------------------------------------------- comandos (flag do Runtime <-> comando do Toolkit)
+// SIZE_ALWAYS: comandos que sempre escrevem "size"; os outros só se w,h != 0
+const SIZE_ALWAYS = new Set(); // o Toolkit só escreve "size" quando w ou h são diferentes de 0
+const FIXED_FLAG = { collision: 0, hurtbox: 1, hitbox: 2, cutscene: 20, reflect: 22, bind: 24, zoom: 30, heal: 34, seek: 35, puppet: 36, warp_to_rival: 39, move_rival: 40 };
+const FLAG_NAME = {};
+for (const [k, v] of Object.entries(FIXED_FLAG)) FLAG_NAME[v] = k;
+const NUMBERED = { // comandos "nome N": o N é a própria flag
+  shake: (f) => f === 3 || f === 4 || f === 5 || f === 131,
+  charf: (f) => f >= 6 && f <= 19,
+  state: (f) => [26, 27, 28, 32, 33, 37, 38].includes(f),
+  bubble: (f) => f >= 41 && f <= 70,
+};
+const SPAWN_BASE = 130; // spawn ano_N  <->  flag N-130 (71..130)
+
+function flagToStmt(flag, c, warn) {
+  const [x, y, w, h] = c;
+  if (FLAG_NAME[flag]) return { op: FLAG_NAME[flag], x, y, w, h };
+  for (const [op, test] of Object.entries(NUMBERED)) if (test(flag)) return { op, n: flag, x, y, w, h };
+  if (flag >= 71 && flag <= 130) return { op: "spawn", ano: flag + SPAWN_BASE, x, y, w, h };
+  return { op: "hit", n: flag, x, y, w, h }; // flag sem nome: o ModTool aceita "hit N at X, Y size W, H"
+}
+
+function stmtToFlag(s, warn) {
+  if (s.op in FIXED_FLAG) return [FIXED_FLAG[s.op], s.x, s.y, s.w || 0, s.h || 0];
+  if (s.op in NUMBERED) return [s.n, s.x, s.y, s.w || 0, s.h || 0];
+  if (s.op === "spawn") return [s.ano - SPAWN_BASE, s.x, s.y, 0, 0];
+  if (s.op === "hit") return [s.n, s.x, s.y, s.w || 0, s.h || 0];
+  warn(`comando '${s.op}' do Toolkit não existe no Runtime: ignorado`);
+  return null;
+}
+
+// ---------------------------------------------------------------- Runtime: parser genérico do formato $CHAVE
+// devolve estruturas { k: [[chave, valor], ...] } preservando a ordem
+class RtParser {
+  constructor(s) { this.s = s; this.i = 0; }
+  ws() { const s = this.s; while (this.i < s.length) { const c = s[this.i]; if (c === " " || c === "\n" || c === "\r" || c === "\t" || c === ",") this.i++; else if (c === "/" && s[this.i + 1] === "/") { while (this.i < s.length && s[this.i] !== "\n") this.i++; } else break; } }
+  parseObject() { // espera '{' na posição atual
+    const s = this.s; if (s[this.i] !== "{") throw new Error("esperava { em " + this.i); this.i++;
+    const items = [];
+    for (;;) {
+      this.ws();
+      if (s[this.i] === "}") { this.i++; return items; }
+      if (this.i >= s.length) throw new Error("chave sem fechar");
+      let m = /^\$?([A-Za-z_][A-Za-z_0-9]*)/.exec(s.slice(this.i, this.i + 80));
+      if (!m) throw new Error("chave ilegível em " + this.i + ": " + s.slice(this.i, this.i + 30));
+      this.i += m[0].length;
+      const key = m[1];
+      if (s[this.i] === "{") items.push([key, this.parseObject()]);
+      else if (s[this.i] === ":") { this.i++; this.ws(); items.push([key, this.parseValue()]); }
+      else throw new Error("depois de " + key + " esperava : ou {");
+    }
+  }
+  parseValue() {
+    const s = this.s;
+    if (s[this.i] === "{") return this.parseObject();
+    if (s[this.i] === "[" || (s[this.i] === "B" && s[this.i + 1] === "[")) {
+      const bytes = s[this.i] === "B"; if (bytes) this.i++;
+      this.i++; const out = [];
+      for (;;) { this.ws(); if (s[this.i] === "]") { this.i++; return bytes ? { bytes: out } : out; } out.push(this.parseValue()); }
+    }
+    if (s[this.i] === '"') { let j = this.i + 1; while (s[j] !== '"') { if (s[j] === "\\") j++; j++; } const str = s.slice(this.i, j + 1); this.i = j + 1; return { str }; }
+    const m = /^(&[0-9A-Fa-f]+|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[A-Za-z_]+)/.exec(s.slice(this.i, this.i + 60));
+    if (!m) throw new Error("valor ilegível em " + this.i + ": " + s.slice(this.i, this.i + 30));
+    this.i += m[0].length;
+    const t = m[0];
+    if (t[0] === "&") return { hex: t };
+    if (/^[A-Za-z_]/.test(t)) return { word: t };
+    return Number(t);
+  }
+}
+function parseRtFile(text, header) { // "DAC_ACT_ {" ... "}"
+  const p = new RtParser(text);
+  p.ws();
+  const m = new RegExp("^" + header + "\\s*").exec(text.slice(p.i));
+  if (!m) throw new Error("não parece um arquivo " + header);
+  p.i += m[0].length;
+  return p.parseObject();
+}
+const get = (items, k) => { const f = items.find((e) => e[0] === k); return f ? f[1] : undefined; };
+const getAll = (items, re) => items.filter((e) => re.test(e[0]));
+
+// ---------------------------------------------------------------- Runtime .dac.txt  ->  modelo
+function dacToModel(text, warn) {
+  const root = parseRtFile(text, "DAC_ACT_");
+  const anos = [];
+  for (const [k, body] of root) {
+    const mk = /^ANO_(\d+)$/.exec(k); if (!mk) continue;
+    const n = Number(mk[1]);
+    const ano = { n, priority: null, links: [], frames: [] };
+    const prio = get(body, "PRIO"); if (prio !== undefined) ano.priority = prio & 255; // o Runtime mostra a prioridade como byte com sinal
+    const lnks = get(body, "LNKS");
+    if (lnks) for (const [lk, lb] of lnks) {
+      if (!/^LINK_\d+$/.test(lk)) continue;
+      const sync = get(lb, "SYNC");
+      const yes = (name) => (get(sync, name).word === "YES");
+      const flag = (yes("SPAWN_POS") ? 1 : 0) | (yes("XY") ? 4 : 0) | (yes("MPT") ? 8 : 0);
+      ano.links.push({ target: get(lb, "ANO"), flag, guessBit2: true, ox: get(lb, "BX"), oy: get(lb, "BY") });
+    }
+    const mpts = get(body, "MPTS");
+    if (mpts) for (const [mkk, mb] of mpts) {
+      if (!/^MPT_\d+$/.test(mkk)) continue;
+      const f = { time: null, sprite: get(mb, "IMG"), origin: null, sound: null, spd: null, keep: false, loop: false, flipX: false, flipY: false, wactRest: 0, render: null, options: null, stmts: [] };
+      const t = get(mb, "TIME"); if (t !== undefined) f.time = t;
+      const mid = get(mb, "MID"); if (mid) f.origin = mid;
+      const se = get(mb, "SE"); if (se !== undefined) f.sound = se;
+      const w = get(mb, "WACTFLAG");
+      if (w !== undefined) { f.loop = !!(w & 1); f.flipX = !!(w & 16); f.flipY = !!(w & 32); f.keep = !!(w & 64); f.wactRest = w & ~(1 | 16 | 32 | 64); if (f.wactRest) warn(`ANO_${n}: WACTFLAG ${w} tem bits sem equivalente no Toolkit (${f.wactRest})`); }
+      const mv = get(mb, "MOVE");
+      if (mv) { f.spd = {}; for (const [mk2, v] of mv) f.spd[{ XSPEED: "x", YSPEED: "y", XACCEL: "ax", YACCEL: "ay" }[mk2]] = Math.round(v * FIXED); }
+      const hits = get(mb, "HITS");
+      if (hits) for (const [hk, hb] of hits) {
+        if (!/^HT_\d+$/.test(hk)) continue;
+        const st = flagToStmt(get(hb, "FLAG"), get(hb, "COORDS"), (m) => warn(`ANO_${n}: ${m}`));
+        if (st) f.stmts.push(st);
+      }
+      const opt = get(mb, "OPT");
+      if (opt) {
+        const fl = get(opt, "FLAG"), d = get(opt, "DATA").bytes;
+        const u = fl & 0xFFFF;
+        f.options = { power: d[0], damage: d[1], tween: d[2], wall: !!(u & 2048), effect: (u >> 12) & 15, cancel: !!(u & 512), rest: u & ~(0xF000 | 512 | 2048) };
+        if (d[2] > 1 || d[3] !== 0) warn(`ANO_${n}: OPT.DATA ${d.join(",")} tem valores sem equivalente no Toolkit`);
+      }
+      const raz = get(mb, "RAZ");
+      if (raz) f.render = { rot: get(raz, "ROT"), alpha: get(raz, "ALPHA"), zx: get(raz, "XZOOM"), zy: get(raz, "YZOOM") };
+      ano.frames.push(f);
+    }
+    anos.push(ano);
+  }
+  return { count: anos.length, anos };
+}
+
+// ---------------------------------------------------------------- modelo -> Runtime .dac.txt (formato idêntico ao do app)
+// o app escreve o valor exato (v/65536 em decimal completo, até 16 casas): -13.9999847412109375, não -13.999984741210938
+function fixedStr(v) {
+  const neg = v < 0; const a = Math.abs(v);
+  const ip = Math.floor(a / FIXED), rem = a % FIXED;
+  let frac = (BigInt(rem) * 152587890625n).toString().padStart(16, "0").replace(/0+$/, "");
+  return (neg ? "-" : "") + ip + (frac ? "." + frac : "");
+}
+function modelToDac(model, warn, hints) {
+  const out = ["DAC_ACT_ {"];
+  // o Runtime lista todos os anos de 0 a N-1, inclusive os vazios (o Toolkit omite os vazios)
+  const byN = new Map(model.anos.map((a) => [a.n, a]));
+  const total = Math.max(model.count || 0, ...model.anos.map((a) => a.n + 1));
+  const list = [];
+  for (let n = 0; n < total; n++) list.push(byN.get(n) || { n, priority: null, links: [], frames: [] });
+  for (const ano of list) {
+    out.push(`   $ANO_${ano.n}: {`);
+    if (ano.priority !== null && ano.priority !== undefined) out.push(`      $PRIO: ${ano.priority > 127 ? ano.priority - 256 : ano.priority}, `);
+    if (ano.links.length) {
+      out.push("      $LNKS:{");
+      ano.links.forEach((l, i) => {
+        const fl = l.flag;
+        const spawn = !!(fl & 1), xy = !!(fl & 4), mpt = !!(fl & 8);
+        if (fl & 2) { /* bit 2 só existe no Toolkit */ if (hints) hints.droppedLinkBit2++; }
+        out.push(`         $LINK_${i}: {$BX: ${l.ox || 0}, $BY: ${l.oy || 0}, $SYNC{SPAWN_POS: ${spawn ? "YES" : "NOT"}, XY: ${xy ? "YES" : "NOT"}, MPT: ${mpt ? "YES" : "NOT"}}, $ANO: ${l.target}},`);
+      });
+      out.push("      }, ");
+    }
+    if (ano.frames.length) {
+      out.push("      $MPTS:{ ");
+      ano.frames.forEach((f, i) => {
+        out.push(`         $MPT_${i}:{`);
+        let line = "            ";
+        if (f.time !== null && f.time !== undefined) line += `$TIME: ${f.time}, `;
+        line += `$IMG: ${f.sprite}, `;
+        if (f.origin) line += `$MID:[${f.origin[0]}, ${f.origin[1]}], `;
+        let w = (f.loop ? 1 : 0) | (f.flipX ? 16 : 0) | (f.flipY ? 32 : 0) | (f.keep ? 64 : 0) | (f.wactRest || 0);
+        if (w) line += `$WACTFLAG: ${w}, `;
+        if (f.sound !== null && f.sound !== undefined) line += `$SE: ${f.sound}, `;
+        out.push(line);
+        if (f.spd) {
+          const parts = [];
+          for (const [k, nm] of [["x", "XSPEED"], ["y", "YSPEED"], ["ax", "XACCEL"], ["ay", "YACCEL"]]) if (f.spd[k] !== undefined) parts.push(`$${nm}: ${fixedStr(f.spd[k])}, `);
+          out.push(`            $MOVE:{${parts.join("")}}, `);
+        }
+        const hts = [];
+        for (const s of f.stmts) { const r = stmtToFlag(s, (m) => warn(`ano_${ano.n}: ${m}`)); if (r) hts.push(r); }
+        if (hts.length) {
+          out.push("            $HITS:{");
+          hts.forEach((h, j) => out.push(`               $HT_${j}:{$FLAG: ${h[0]}, $COORDS: [${h[1]},${h[2]},${h[3]},${h[4]}]}, `));
+          out.push("            },");
+        }
+        if (f.options) {
+          const o = f.options;
+          let u = ((o.effect & 15) << 12) | (o.cancel ? 512 : 0) | (o.wall ? 2048 : 0) | (o.rest || 0);
+          if (u & 0x8000) u -= 0x10000; // o app mostra o flag como short com sinal
+          out.push(`            $OPT:{$FLAG: ${u}, $DATA: B[${o.power || 0},${o.damage || 0},${o.tween ? 1 : 0},0]}, `);
+        }
+        if (f.render) out.push(`            $RAZ:{$ROT: ${f.render.rot}, $ALPHA: ${f.render.alpha}, $XZOOM: ${f.render.zx}, $YZOOM: ${f.render.zy}}, `);
+        if (!hts.length && !f.spd && (f.options || f.render)) out.push(""); // o app deixa uma linha em branco aqui
+        out.push("         }, ");
+      });
+      out.push("      },");
+    }
+    out.push("   },");
+  }
+  out.push("}");
+  return out.join("\n") + "\n";
+}
+
+module.exports = { FIXED, RtParser, parseRtFile, get, dacToModel, modelToDac, flagToStmt, stmtToFlag, SIZE_ALWAYS, FIXED_FLAG, NUMBERED };
+
+
+};
+__m['./tbconv_tk.js']=function(module,exports){
+
+
+const C = require("./tbconv_core.js");
+
+// ---------------------------------------------------------------- tokenizador do Toolkit (.tbs)
+function tokenize(src) {
+  const toks = []; let i = 0; const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === " " || c === "\n" || c === "\r" || c === "\t") { i++; continue; }
+    if (c === "/" && src[i + 1] === "/") { while (i < n && src[i] !== "\n") i++; continue; }
+    if (c === "#") { while (i < n && src[i] !== "\n") i++; continue; }
+    if (c === '"') { let j = i + 1; while (j < n && src[j] !== '"') { if (src[j] === "\\") j++; j++; } toks.push({ t: "str", v: src.slice(i, j + 1) }); i = j + 1; continue; }
+    if ("{};=,".includes(c)) { toks.push({ t: c, v: c }); i++; continue; }
+    const m = /^(-?0x[0-9a-fA-F]+|-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z_0-9]*)/.exec(src.slice(i, i + 80));
+    if (!m) throw new Error("caractere inesperado '" + c + "' em " + i + ": " + src.slice(i, i + 20));
+    toks.push({ t: /^[-\d]/.test(m[0]) ? "num" : "id", v: m[0] }); i += m[0].length;
+  }
+  return toks;
+}
+class Ts {
+  constructor(toks) { this.t = toks; this.i = 0; }
+  peek() { return this.t[this.i]; }
+  next() { return this.t[this.i++]; }
+  eat(type, v) { const k = this.t[this.i]; if (!k || k.t !== type || (v !== undefined && k.v !== v)) throw new Error(`esperava ${v || type} e veio ${k ? k.v : "fim"} (token ${this.i})`); this.i++; return k; }
+  is(type, v) { const k = this.t[this.i]; return k && k.t === type && (v === undefined || k.v === v); }
+  num() { return Number(this.eat("num").v); }
+}
+
+const HEADER_ORDER = ["time", "sprite", "origin", "sound", "loop", "flip_x", "flip_y", "keep_speed", "speed_x", "speed_y", "accel_x", "accel_y"];
+const AT_OPS = new Set(["hurtbox", "hitbox", "collision", "spawn", "shake", "charf", "state", "bubble", "cutscene", "zoom", "move_rival", "warp_to_rival", "seek", "puppet", "heal", "reflect", "bind", "hit"]);
+const NUM_OPS = new Set(["shake", "charf", "state", "bubble", "hit"]);
+
+function parseAnim(text, warn) {
+  const ts = new Ts(tokenize(text));
+  ts.eat("id", "animation"); ts.eat("{");
+  const model = { count: 0, anos: [], headerSeqs: [] };
+  while (!ts.is("}")) {
+    const id = ts.eat("id").v;
+    if (id === "anos") { ts.eat("="); model.count = ts.num(); ts.eat(";"); continue; }
+    if (id === "padding") { ts.eat("="); model.padding = ts.num(); ts.eat(";"); continue; }
+    const mk = /^ano_(\d+)$/.exec(id);
+    if (!mk) throw new Error("esperava ano_N e veio " + id);
+    if (ts.is("=")) { ts.next(); const tg = /^ano_(\d+)$/.exec(ts.eat("id").v); ts.eat(";"); model.anos.push({ n: Number(mk[1]), alias: Number(tg[1]), priority: null, links: [], frames: [] }); continue; }
+    const ano = { n: Number(mk[1]), priority: null, links: [], frames: [] };
+    ts.eat("{");
+    while (!ts.is("}")) {
+      const k = ts.eat("id").v;
+      if (k === "priority") { ts.eat("="); ano.priority = ts.num(); ts.eat(";"); }
+      else if (k === "link") {
+        const tg = /^ano_(\d+)$/.exec(ts.eat("id").v); ts.eat("{");
+        const l = { target: Number(tg[1]), flag: 0, ox: 0, oy: 0, hasOffset: false };
+        while (!ts.is("}")) {
+          const f = ts.eat("id").v; ts.eat("=");
+          if (f === "flag") l.flag = ts.num();
+          else if (f === "offset") { l.ox = ts.num(); ts.eat(","); l.oy = ts.num(); l.hasOffset = true; }
+          else throw new Error("campo de link desconhecido: " + f);
+          ts.eat(";");
+        }
+        ts.eat("}"); ano.links.push(l);
+      } else if (k === "frame") {
+        const fr = parseFrame(ts, model, warn, ano.n);
+        ano.frames.push(fr);
+      } else throw new Error(`ano_${ano.n}: comando '${k}' desconhecido`);
+    }
+    ts.eat("}");
+    model.anos.push(ano);
+  }
+  return model;
+}
+
+function parseFrame(ts, model, warn, anoN) {
+  ts.eat("{");
+  const f = { time: null, sprite: -1, origin: null, sound: null, spd: null, keep: false, loop: false, flipX: false, flipY: false, wactRest: 0, render: null, options: null, stmts: [] };
+  const seq = [];
+  while (!ts.is("}")) {
+    const k = ts.eat("id").v;
+    if (k === "render") {
+      ts.eat("{"); f.render = { rot: 0, alpha: 0, zx: 100, zy: 100 };
+      while (!ts.is("}")) {
+        const r = ts.eat("id").v; ts.eat("=");
+        if (r === "rotate") f.render.rot = ts.num();
+        else if (r === "alpha") f.render.alpha = ts.num();
+        else if (r === "zoom") { f.render.zx = ts.num(); ts.eat(","); f.render.zy = ts.num(); }
+        else throw new Error("render: campo desconhecido " + r);
+        ts.eat(";");
+      }
+      ts.eat("}");
+    } else if (k === "options") {
+      ts.eat("{"); const o = { power: 0, damage: 0, tween: 0, wall: false, effect: 0, cancel: false, rest: 0 };
+      while (!ts.is("}")) {
+        const r = ts.eat("id").v;
+        if (r === "cancel" || r === "wall" || r === "tween") { o[r] = r === "tween" ? 1 : true; }
+        else { ts.eat("="); const v = ts.num(); if (r === "flags") o.rest = v; else if (r in o) o[r] = v; else throw new Error("options: campo desconhecido " + r); }
+        ts.eat(";");
+      }
+      ts.eat("}"); f.options = o;
+    } else if (AT_OPS.has(k)) {
+      const s = { op: k, x: 0, y: 0, w: 0, h: 0 };
+      if (NUM_OPS.has(k)) s.n = ts.num();
+      if (k === "spawn") s.ano = Number(/^ano_(\d+)$/.exec(ts.eat("id").v)[1]);
+      if (ts.is("id", "at")) { ts.next(); s.x = ts.num(); ts.eat(","); s.y = ts.num(); }
+      if (ts.is("id", "size")) { ts.next(); s.w = ts.num(); ts.eat(","); s.h = ts.num(); }
+      ts.eat(";"); f.stmts.push(s);
+    } else if (k === "time") { ts.eat("="); f.time = ts.num(); ts.eat(";"); seq.push(k); }
+    else if (k === "sprite") { ts.eat("="); if (ts.is("num")) f.sprite = ts.num(); else f.sprite = Number(/^sprite_(\d+)$/.exec(ts.eat("id").v)[1]); ts.eat(";"); seq.push(k); }
+    else if (k === "origin") { ts.eat("="); const x = ts.num(); ts.eat(","); f.origin = [x, ts.num()]; ts.eat(";"); seq.push(k); }
+    else if (k === "sound") { ts.eat("="); f.sound = ts.num(); ts.eat(";"); seq.push(k); }
+    else if (k === "speed_x" || k === "speed_y" || k === "accel_x" || k === "accel_y") {
+      ts.eat("="); f.spd = f.spd || {}; f.spd[{ speed_x: "x", speed_y: "y", accel_x: "ax", accel_y: "ay" }[k]] = ts.num(); ts.eat(";"); seq.push(k);
+    } else if (k === "keep_speed") { f.keep = true; ts.eat(";"); seq.push(k); }
+    else if (k === "loop") { f.loop = true; ts.eat(";"); seq.push(k); }
+    else if (k === "flip_x") { f.flipX = true; ts.eat(";"); seq.push(k); }
+    else if (k === "flip_y") { f.flipY = true; ts.eat(";"); seq.push(k); }
+    else {
+      // comando do Toolkit sem equivalente no Runtime (goto, freeze, afterimage...): guarda o texto para avisar
+      const parts = [k]; while (!ts.is(";")) { const t = ts.next(); if (t.t === "{") { let d = 1; parts.push("{"); while (d) { const u = ts.next(); if (u.t === "{") d++; if (u.t === "}") d--; parts.push(u.v); } } else parts.push(t.v); } ts.eat(";");
+      f.stmts.push({ op: k, raw: parts.join(" ") });
+    }
+  }
+  ts.eat("}");
+  model.headerSeqs.push(seq);
+  return f;
+}
+
+
+// ---------------------------------------------------------------- modelo -> anim.tbs
+function headerText(f) {
+  const t = [];
+  for (const k of HEADER_ORDER) {
+    if (k === "time" && f.time !== null && f.time !== undefined) t.push(`time = ${f.time};`);
+    else if (k === "sprite") t.push(`sprite = ${f.sprite < 0 ? -1 : "sprite_" + f.sprite};`);
+    else if (k === "origin" && f.origin) t.push(`origin = ${f.origin[0]}, ${f.origin[1]};`);
+    else if (k === "sound" && f.sound !== null && f.sound !== undefined) t.push(`sound = ${f.sound};`);
+    else if (k === "loop" && f.loop) t.push("loop;");
+    else if (k === "flip_x" && f.flipX) t.push("flip_x;");
+    else if (k === "flip_y" && f.flipY) t.push("flip_y;");
+    else if (k === "keep_speed" && f.keep) t.push("keep_speed;");
+    else if (f.spd && { speed_x: "x", speed_y: "y", accel_x: "ax", accel_y: "ay" }[k] && f.spd[{ speed_x: "x", speed_y: "y", accel_x: "ax", accel_y: "ay" }[k]] !== undefined) t.push(`${k} = ${f.spd[{ speed_x: "x", speed_y: "y", accel_x: "ax", accel_y: "ay" }[k]]};`);
+  }
+  return t.join(" ");
+}
+function optionsText(o) {
+  const t = [];
+  if (o.rest) t.push(`flags = 0x${o.rest.toString(16).toUpperCase().padStart(4, "0")};`);
+  if (o.effect) t.push(`effect = ${o.effect};`);
+  if (o.cancel) t.push("cancel;");
+  if (o.wall) t.push("wall;");
+  if (o.tween) t.push("tween;");
+  if (o.power) t.push(`power = ${o.power};`);
+  if (o.damage) t.push(`damage = ${o.damage};`);
+  return `options { ${t.join(" ")} }`.replace("{  }", "{ }");
+}
+function stmtLines(stmts) {
+  const rows = stmts.map((s) => {
+    if (s.raw) return { raw: s.raw + ";" };
+    const phrase = s.op + (s.n !== undefined ? " " + s.n : "") + (s.op === "spawn" ? " ano_" + s.ano : "");
+    return { phrase, x: String(s.x), y: String(s.y), size: C.SIZE_ALWAYS.has(s.op) || s.w || s.h, w: String(s.w || 0), h: String(s.h || 0) };
+  });
+  const std = rows.filter((r) => !r.raw);
+  const mx = (k, set) => Math.max(0, ...set.map((r) => r[k].length));
+  const sz = std.filter((r) => r.size);
+  const pw = mx("phrase", std), xw = mx("x", std), yw = mx("y", std), ww = mx("w", sz), hw = mx("h", sz);
+  return rows.map((r) => r.raw ? r.raw : `${r.phrase.padEnd(pw)} at ${r.x.padStart(xw)}, ${r.y.padStart(yw)}${r.size ? `  size ${r.w.padStart(ww)}, ${r.h.padStart(hw)}` : ""};`);
+}
+function linkText(l) {
+  return `link ano_${l.target} { flag = ${l.flag};${(l.ox || l.oy) ? ` offset = ${l.ox}, ${l.oy};` : ""} }`;
+}
+function genAnim(model) {
+  const out = ["animation {", `    anos  = ${model.count};`];
+  if (model.padding !== undefined && model.padding !== null) out.push(`    padding = ${model.padding};`);
+  const anos = model.anos.filter((a) => a.alias !== undefined || a.frames.length || a.links.length || (a.priority !== null && a.priority !== undefined));
+  anos.forEach((a) => {
+    if (a.alias !== undefined) { out.push("", `    ano_${a.n} = ano_${a.alias};`); return; }
+    out.push("", `    ano_${a.n} {`);
+    if (a.priority !== null && a.priority !== undefined) out.push(`        priority = ${a.priority};`);
+    for (const l of a.links) out.push("        " + linkText(l));
+    for (const f of a.frames) {
+      const h = headerText(f);
+      const body = [];
+      if (f.render) body.push(`render { rotate = ${f.render.rot}; alpha = ${f.render.alpha}; zoom = ${f.render.zx}, ${f.render.zy}; }`);
+      if (f.options) body.push(optionsText(f.options));
+      body.push(...stmtLines(f.stmts));
+      if (!body.length) out.push(`        frame { ${h} }`);
+      else { out.push("        frame {", "            " + h); for (const b of body) out.push("            " + b); out.push("        }"); }
+    }
+    out.push("    }");
+  });
+  out.push("}");
+  return out.join("\n") + "\n";
+}
+
+// o Runtime não tem alias: cada ano vira uma cópia do ano de destino do alias
+function resolveAliases(model) {
+  const by = new Map(model.anos.map((a) => [a.n, a]));
+  model.anos = model.anos.map((a) => { if (a.alias === undefined) return a; const t = by.get(a.alias); const c = JSON.parse(JSON.stringify(t || { priority: null, links: [], frames: [] })); c.n = a.n; return c; });
+  return model;
+}
+module.exports = { resolveAliases, tokenize, parseAnim, genAnim, HEADER_ORDER, AT_OPS, NUM_OPS };
+
+
+};
+__m['./tbconv_tables.js']=function(module,exports){
+
+
+const C = require("./tbconv_core.js");
+const { tokenize } = require("./tbconv_tk.js");
+
+// ================================================================ sprites (000.cnv.txt <-> sprites.tbs)
+// No Runtime os recortes são escritos no dobro das coordenadas do Toolkit (verificado nos 95 sprites do exemplo).
+const SPR_SCALE = 2;
+function cnvToSprites(text) {
+  const root = C.parseRtFile(text, "CNV_TXT_");
+  const out = [];
+  for (const [k, b] of root) {
+    const m = /^SPR_(\d+)$/.exec(k); if (!m) continue;
+    out.push({ n: Number(m[1]), sheet: C.get(b, "src"), x: C.get(b, "x") / SPR_SCALE, y: C.get(b, "y") / SPR_SCALE, w: C.get(b, "w") / SPR_SCALE, h: C.get(b, "h") / SPR_SCALE });
+  }
+  return out;
+}
+function spritesToCnv(sprites) {
+  const lines = ["CNV_TXT_ {"];
+  for (const s of sprites) lines.push(`   $SPR_${s.n}:{$src:${s.sheet}, $x:${s.x * SPR_SCALE}, $y:${s.y * SPR_SCALE}, $w:${s.w * SPR_SCALE}, $h:${s.h * SPR_SCALE}},`);
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+function parseSpritesTbs(text) {
+  const ts = tokenize(text); let i = 0; const out = [];
+  const eat = (t, v) => { const k = ts[i]; if (!k || k.t !== t || (v !== undefined && k.v !== v)) throw new Error("sprites.tbs: esperava " + (v || t) + " em " + i); i++; return k; };
+  eat("id", "sprites"); eat("{");
+  while (ts[i] && ts[i].t !== "}") {
+    const nm = /^sprite_(\d+)$/.exec(eat("id").v); eat("{");
+    const s = { n: Number(nm[1]), sheet: 0, x: 0, y: 0, w: 0, h: 0 };
+    while (ts[i].t !== "}") { const f = eat("id").v; eat("="); s[f === "sheet" ? "sheet" : f] = Number(eat("num").v); eat(";"); }
+    eat("}"); out.push(s);
+  }
+  return out;
+}
+function genSpritesTbs(sprites) {
+  const nameW = Math.max(0, ...sprites.map((s) => ("sprite_" + s.n).length));
+  const w = (k) => Math.max(1, ...sprites.map((s) => String(s[k]).length));
+  const W = { sheet: w("sheet"), x: w("x"), y: w("y"), w: w("w"), h: w("h") };
+  const lines = ["sprites {"];
+  for (const s of sprites) lines.push(`    ${("sprite_" + s.n).padEnd(nameW)} { sheet = ${String(s.sheet).padStart(W.sheet)};  x = ${String(s.x).padStart(W.x)};  y = ${String(s.y).padStart(W.y)};  w = ${String(s.w).padStart(W.w)};  h = ${String(s.h).padStart(W.h)}; }`);
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+
+// ================================================================ tabelas (000.bin.txt <-> tables.tbs)
+// Cada tabela é um bloco de bytes. O Toolkit mostra os bytes em linhas; o Runtime mostra uma "visão" (palavras de 16 bits,
+// nomes, bytes com sinal...). Aqui está o que cada tabela precisa para ir de uma forma à outra.
+const WORD_TABLES = new Set([4, 5, 13, 35, 38, 42]);
+const HEX_TABLES = new Set([8, 9]);
+const RATIO_TABLE = 1;
+const SKIP_TABLES = new Set([2, 3, 40]); // 40: a visão do Runtime troca dois valores de lugar em relação aos bytes // textos e atributos base: sem mapeamento provado (ver avisos)
+const SIGNED_COLS = (n) => (n >= 14 && n <= 24 ? new Set([3, 4, 5, 6, 7, 8, 9, 10]) : null);
+// golpes (tabela 4): posição, no registro de 24 palavras do Toolkit, do campo i da visão do Runtime
+const GOLPE_PERM = [0, 1, 2, 17, 18, 19, 3, 20, 13, 14, 15, 9, 10, 21, 16, 5, 6, 7, 8, 4, 11, 12, 22, 23];
+const GOLPE_UNVERIFIED = ["PROJETIL_ANIM_ABAIXO", "PROJETIL_ANIM_ACIMA", "PROJETIL_ANIM_ACERTAR_GLOBAL", "SUBPROJETIL_ANIM_AO_ACERTAR", "SUBPROJETIL_COLISAO_CHAO", "POUSO_AO_ERRAR", "POUSO_AO_ACERTAR"];
+
+function kindOf(n) {
+  if (SKIP_TABLES.has(n)) return "skip";
+  if (n === 4) return "golpe";
+  if (WORD_TABLES.has(n)) return "word";
+  if (n === RATIO_TABLE) return "ratio";
+  return "byte";
+}
+// sequência de números como aparece no Runtime  ->  bytes
+function seqToBytes(n, seq, info) {
+  const k = kindOf(n);
+  if (k === "byte") {
+    const sc = SIGNED_COLS(n);
+    return seq.map((v) => v & 255);
+  }
+  if (k === "ratio") { const b = []; for (let i = 0; i + 1 < seq.length; i += 2) b.push(seq[i + 1] & 255, seq[i] & 255); return b; }
+  if (k === "word") { const b = []; for (const v of seq) b.push(v & 255, (v >> 8) & 255); return b; }
+  if (k === "golpe") {
+    const R = info.col; // palavras por golpe: 24 num personagem, 23 em outro (sem o campo DESCONHECIDO_46)
+    const b = new Array(seq.length * 2).fill(0);
+    for (let g = 0; g * R < seq.length; g++) for (let j = 0; j < R; j++) { const v = seq[g * R + j], w = g * R + GOLPE_PERM[j]; b[w * 2] = v & 255; b[w * 2 + 1] = (v >> 8) & 255; }
+    return b;
+  }
+  return null;
+}
+// bytes  ->  sequência de números do Runtime
+function bytesToSeq(n, bytes, info) {
+  const k = kindOf(n);
+  if (k === "byte") {
+    const sc = SIGNED_COLS(n), cols = info.col;
+    return bytes.map((v, i) => (sc && sc.has(i % cols) && v > 127 ? v - 256 : v));
+  }
+  if (k === "ratio") { const s = []; for (let i = 0; i + 1 < bytes.length; i += 2) s.push(bytes[i + 1], bytes[i]); return s; }
+  if (k === "word") { const s = []; for (let i = 0; i + 1 < bytes.length; i += 2) s.push(bytes[i] | (bytes[i + 1] << 8)); return s; }
+  if (k === "golpe") {
+    const words = []; for (let i = 0; i + 1 < bytes.length; i += 2) words.push(bytes[i] | (bytes[i + 1] << 8));
+    const R = info.col;
+    const s = []; for (let g = 0; g * R < words.length; g++) for (let j = 0; j < R; j++) s.push(words[g * R + GOLPE_PERM[j]]);
+    return s;
+  }
+  return null;
+}
+
+// ---- Runtime .bin.txt: segmentos por HDAT e números "soltos" (fora de comentários, textos e nomes)
+function maskRt(seg) {
+  const blank = (m) => m.replace(/[^\n]/g, " ");
+  return seg.replace(/\/\/[^\n]*/g, blank).replace(/"(?:[^"\\]|\\.)*"/g, blank).replace(/\$info:\{[^}]*\}/g, blank).replace(/\$[\p{L}_][\p{L}_\d]*/gu, blank).replace(/[\p{L}_][\p{L}_\d]*(?=\s*:)/gu, blank);
+}
+function splitHdats(text) {
+  const heads = [...text.matchAll(/\$HDAT_(\d+):\{/g)].map((m) => ({ n: Number(m[1]), start: m.index }));
+  return heads.map((h, i) => ({ n: h.n, start: h.start, end: i + 1 < heads.length ? heads[i + 1].start : text.lastIndexOf("}") }));
+}
+function numTokens(seg) {
+  const masked = maskRt(seg);
+  return [...masked.matchAll(/&[0-9A-Fa-f]{2}(?![0-9A-Fa-f])|-?\d+/g)].map((m) => ({ pos: m.index, len: m[0].length, hex: m[0][0] === "&", v: m[0][0] === "&" ? parseInt(m[0].slice(1), 16) : Number(m[0]) }));
+}
+function rtInfo(seg) {
+  const m = /\$info:\{\$COL:\s*(\d+),\s*\$ROW:\s*(\d+),\s*\$SZ:\s*&([0-9A-Fa-f]+)\}/.exec(seg);
+  if (!m) throw new Error("HDAT sem $info");
+  return { col: Number(m[1]), row: Number(m[2]), sz: parseInt(m[3], 16) };
+}
+function binToTables(text, warn) {
+  const out = new Map();
+  for (const h of splitHdats(text)) {
+    const seg = text.slice(h.start, h.end);
+    const info = rtInfo(seg);
+    const k = kindOf(h.n);
+    const t = { n: h.n, columns: info.col, rows: info.row, sz: info.sz, bytes: null };
+    if (k === "skip") { warn(`tabela ${h.n}: não convertida (sem mapeamento comprovado); fica como está no destino`); out.set(h.n, t); continue; }
+    const toks = numTokens(seg);
+    const bytes = seqToBytes(h.n, toks.map((x) => x.v), info);
+    if (bytes.length !== info.sz) { warn(`tabela ${h.n}: ${bytes.length} bytes lidos mas o cabeçalho diz ${info.sz}; ignorada`); out.set(h.n, t); continue; }
+    t.bytes = bytes; out.set(h.n, t);
+  }
+  return out;
+}
+function patchBin(template, tables, warn) {
+  let out = template; const segs = splitHdats(template).reverse(); // de trás pra frente: as posições anteriores continuam valendo
+  for (const h of segs) {
+    const t = tables.get(h.n); if (!t || !t.bytes || kindOf(h.n) === "skip") continue;
+    const seg = out.slice(h.start, h.end);
+    const info = rtInfo(seg);
+    if (info.sz !== t.bytes.length) { warn(`tabela ${h.n}: o Toolkit tem ${t.bytes.length} bytes e o molde do Runtime ${info.sz}; mudar o tamanho de uma tabela não é suportado, mantida como está`); continue; }
+    const seq = bytesToSeq(h.n, t.bytes, info);
+    const toks = numTokens(seg);
+    if (toks.length !== seq.length) { warn(`tabela ${h.n}: o molde tem ${toks.length} números e a conversão deu ${seq.length}; mantida como está`); continue; }
+    let s2 = seg;
+    for (let i = toks.length - 1; i >= 0; i--) {
+      const tk = toks[i];
+      const txt = tk.hex ? "&" + (seq[i] & 255).toString(16).toUpperCase().padStart(2, "0") : String(seq[i]);
+      s2 = s2.slice(0, tk.pos) + txt + s2.slice(tk.pos + tk.len);
+    }
+    out = out.slice(0, h.start) + s2 + out.slice(h.end);
+  }
+  return out;
+}
+
+// ---- Toolkit tables.tbs
+function parseTablesTbs(text) {
+  const ts = tokenize(text); let i = 0; const out = new Map();
+  const eat = (t, v) => { const k = ts[i]; if (!k || k.t !== t || (v !== undefined && k.v !== v)) throw new Error("tables.tbs: esperava " + (v || t) + " em " + i + " e veio " + (k && k.v)); i++; return k; };
+  eat("id", "tables"); eat("{");
+  while (ts[i] && ts[i].t !== "}") {
+    const nm = /^table_(\d+)$/.exec(eat("id").v); eat("{");
+    const t = { n: Number(nm[1]), columns: 0, rows: 0, real: null, bytes: [], texts: [], raw: null };
+    while (ts[i].t !== "}") {
+      const f = eat("id").v; eat("=");
+      if (f === "columns") t.columns = Number(eat("num").v);
+      else if (f === "rows") t.rows = Number(eat("num").v);
+      else if (f === "real") t.real = Number(eat("num").v);
+      else if (/^row_\d+$/.test(f)) { t.bytes.push(Number(eat("num").v)); while (ts[i].t === ",") { i++; t.bytes.push(Number(eat("num").v)); } }
+      else if (/^text_\d+$/.test(f)) t.texts.push([f, eat("str").v]);
+      else throw new Error("tables.tbs: campo desconhecido " + f);
+      eat(";");
+    }
+    eat("}"); out.set(t.n, t);
+  }
+  return out;
+}
+function genTablesTbs(tables) { // tables: array ordenada de {n, columns, rows, real, bytes, texts}
+  const lines = ["tables {"];
+  tables.forEach((t, idx) => {
+    if (idx) lines.push("");
+    lines.push(`    table_${t.n} {`, `        columns = ${t.columns};`, `        rows    = ${t.rows};`);
+    if (t.real !== null && t.real !== undefined) lines.push(`        real    = ${t.real};`);
+    if (t.texts && t.texts.length) {
+      const w = Math.max(...t.texts.map(([k]) => k.length));
+      for (const [k, v] of t.texts) lines.push(`        ${k.padEnd(w)} = ${v};`);
+    } else if (t.columns > 0) {
+      const nrows = t.bytes.length / t.columns;
+      const vw = Math.max(1, ...t.bytes.map((v) => String(v).length));
+      const nw = ("row_" + (nrows - 1)).length;
+      for (let r = 0; r < nrows; r++) lines.push(`        ${("row_" + r).padEnd(nw)} = ${t.bytes.slice(r * t.columns, (r + 1) * t.columns).map((v) => String(v).padStart(vw)).join(", ")};`);
+    }
+    lines.push("    }");
+  });
+  lines.push("}");
+  return lines.join("\n") + "\n";
+}
+function tablesFromBin(binTables, baseTk) { // bin -> lista pronta para genTablesTbs (as não convertidas vêm do Toolkit de base, se houver)
+  const list = [];
+  for (const [n, t] of [...binTables].sort((a, b) => a[0] - b[0])) {
+    if (t.bytes) {
+      const real = t.sz !== t.columns * t.rows && t.columns > 0 ? t.sz / t.columns : null;
+      list.push({ n, columns: t.columns, rows: t.rows, real, bytes: t.bytes, texts: [] });
+    } else if (baseTk && baseTk.get(n)) list.push(baseTk.get(n));
+  }
+  return list;
+}
+
+module.exports = { cnvToSprites, spritesToCnv, parseSpritesTbs, genSpritesTbs, binToTables, patchBin, parseTablesTbs, genTablesTbs, tablesFromBin, GOLPE_UNVERIFIED, kindOf };
+
+
+};
+__m['./tbconv_zip.js']=function(module,exports){
+
+
+// zip sem compressão (PNG/WAV já são pequenos o bastante), suficiente para o ModTool importar
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+const enc = (s) => new TextEncoder().encode(s);
+function buildZip(entries) { // entries: [{name, data: Uint8Array|string}]  (nome terminado em "/" = pasta)
+  const d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = [], central = []; let off = 0;
+  const u16 = (v) => [v & 255, (v >> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const e of entries) {
+    const name = enc(e.name), data = typeof e.data === "string" ? enc(e.data) : (e.data || new Uint8Array(0));
+    const crc = crc32(data);
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)]);
+    parts.push(lh, name, data);
+    central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(e.name.endsWith("/") ? 0x10 : 0), ...u32(off)]), name);
+    off += lh.length + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(entries.length), ...u16(entries.length), ...u32(cdSize), ...u32(off), 0, 0]);
+  const all = [...parts, ...central, eocd], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let p = 0; for (const b of all) { out.set(b, p); p += b.length; }
+  return out;
+}
+// Leitor ZIP: suporta arquivos armazenados (0) e DEFLATE (8), sem extrair para o disco.
+async function readZip(input) {
+  const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u16 = (p) => dv.getUint16(p, true), u32 = (p) => dv.getUint32(p, true);
+  let eocd = -1;
+  for (let p = Math.max(0, b.length - 22 - 65535); p <= b.length - 22; p++) {
+    if (u32(p) === 0x06054b50) eocd = p;
+  }
+  if (eocd < 0) throw new Error("ZIP inválido: diretório central não encontrado.");
+  if (u16(eocd + 4) !== 0 || u16(eocd + 6) !== 0) throw new Error("ZIP dividido em vários volumes não é suportado.");
+  const count = u16(eocd + 10), cdSize = u32(eocd + 12), cdOff = u32(eocd + 16);
+  if (count === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) throw new Error("ZIP64 ainda não é suportado.");
+  if (cdOff + cdSize > b.length) throw new Error("ZIP inválido: diretório central fora dos limites.");
+  const decoder = new TextDecoder("utf-8");
+  const files = [];
+  let p = cdOff, total = 0;
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > b.length || u32(p) !== 0x02014b50) throw new Error(`ZIP inválido: entrada ${i} do diretório central.`);
+    const flags = u16(p + 8), method = u16(p + 10), crc = u32(p + 16), csize = u32(p + 20), usize = u32(p + 24);
+    const nl = u16(p + 28), el = u16(p + 30), cl = u16(p + 32), local = u32(p + 42);
+    if (flags & 1) throw new Error("O ZIP está protegido por senha; remova a senha e tente novamente.");
+    if (csize === 0xffffffff || usize === 0xffffffff || local === 0xffffffff) throw new Error("Entrada ZIP64 não suportada.");
+    const name = decoder.decode(b.subarray(p + 46, p + 46 + nl)).replace(/\\/g, "/");
+    p += 46 + nl + el + cl;
+    if (!name || name.endsWith("/")) continue;
+    if (name.split("/").some((part) => part === "..")) throw new Error("O ZIP contém caminho inválido (..); arquivo recusado.");
+    total += usize;
+    if (total > 512 * 1024 * 1024) throw new Error("O conteúdo descompactado ultrapassa o limite de 512 MB.");
+    if (local + 30 > b.length || u32(local) !== 0x04034b50) throw new Error(`ZIP inválido: cabeçalho local de ${name}.`);
+    const dataAt = local + 30 + u16(local + 26) + u16(local + 28);
+    if (dataAt + csize > b.length) throw new Error(`ZIP inválido: dados de ${name} fora dos limites.`);
+    const packed = b.subarray(dataAt, dataAt + csize);
+    let data;
+    if (method === 0) data = packed.slice();
+    else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") throw new Error("Este navegador não oferece descompactação DEFLATE. Abra o HTML em uma versão recente do Chrome ou Edge.");
+      try {
+        const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        data = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) { throw new Error(`Não foi possível descompactar ${name}: ${e.message}`); }
+    } else throw new Error(`Método de compressão ${method} não suportado em ${name}.`);
+    if (data.length !== usize) throw new Error(`Tamanho descompactado inesperado em ${name}.`);
+    if (crc32(data) !== crc) throw new Error(`Falha de integridade (CRC) em ${name}.`);
+    files.push({ name, data });
+  }
+  return files;
+}
+module.exports = { buildZip, crc32, readZip };
+
+
+};
+__m['./tbconv_api.js']=function(module,exports){
+
+
+const C = require("./tbconv_core.js");
+const T = require("./tbconv_tk.js");
+const X = require("./tbconv_tables.js");
+const Z = require("./tbconv_zip.js");
+
+function rtToTk(inp) {
+  const warnings = [], out = {};
+  if (inp.dac) {
+    const model = C.dacToModel(inp.dac, (m) => warnings.push(m));
+    let base = null;
+    if (inp.baseAnim) { try { base = T.parseAnim(inp.baseAnim, () => {}); } catch (e) { warnings.push("anim.tbs de base ilegível: " + e.message); } }
+    const baseBy = base ? new Map(base.anos.map((a) => [a.n, a])) : new Map();
+    let guessed = 0, kept = 0;
+    for (const a of model.anos) a.links.forEach((l, i) => {
+      const b = baseBy.get(a.n)?.links[i];
+      if (b && b.target === l.target && (b.flag & ~2) === l.flag) { l.flag = b.flag; kept++; }
+      else if (l.flag & 8) { l.flag |= 2; guessed++; }
+    });
+    if (guessed) warnings.push(`${guessed} link(s): o Runtime não guarda o bit 2 do flag; usei 14 (padrão mais comum). ${kept ? kept + " foram preservados do anim.tbs de base." : "Envie o anim.tbs antigo como base para preservá-los."}`);
+    if (base && base.padding !== undefined) model.padding = base.padding;
+    out["anim.tbs"] = T.genAnim(model);
+  }
+  if (inp.cnv) out["sprites.tbs"] = X.genSpritesTbs(X.cnvToSprites(inp.cnv));
+  if (inp.bin) {
+    const bt = X.binToTables(inp.bin, (m) => warnings.push(m));
+    let base = null;
+    if (inp.baseTables) { try { base = X.parseTablesTbs(inp.baseTables); } catch (e) { warnings.push("tables.tbs de base ilegível: " + e.message); } }
+    const list = X.tablesFromBin(bt, base);
+    if (![...list].some((t) => t.n === 2) ) warnings.push("tabelas 2 (textos) e 3 (atributos) não foram geradas: envie o tables.tbs atual como base para mantê-las.");
+    out["tables.tbs"] = X.genTablesTbs(list);
+    if (bt.get(4)?.bytes) warnings.push("tabela 4 (golpes): campos sem prova nos dados de exemplo (posição deduzida por padrão): " + X.GOLPE_UNVERIFIED.join(", "));
+  }
+  return { files: out, warnings };
+}
+function tkToRt(inp) {
+  const warnings = [], out = {};
+  if (inp.anim) {
+    const model = T.resolveAliases(T.parseAnim(inp.anim, (m) => warnings.push(m)));
+    const hints = { droppedLinkBit2: 0 };
+    out["000.dac.txt"] = C.modelToDac(model, (m) => warnings.push(m), hints);
+    if (hints.droppedLinkBit2) warnings.push(`${hints.droppedLinkBit2} link(s) usam o bit 2 do flag, que o formato do Runtime não guarda (ficou de fora).`);
+  }
+  if (inp.sprites) out["000.cnv.txt"] = X.spritesToCnv(X.parseSpritesTbs(inp.sprites));
+  if (inp.tables) {
+    if (!inp.baseBin) warnings.push("000.bin.txt não gerado: envie o 000.bin.txt atual do Runtime como molde (ele tem os nomes e comentários).");
+    else {
+      const tk = X.parseTablesTbs(inp.tables);
+      out["000.bin.txt"] = X.patchBin(inp.baseBin, tk, (m) => warnings.push(m));
+      if (tk.get(4)) warnings.push("tabela 4 (golpes): campos sem prova nos dados de exemplo (posição deduzida por padrão): " + X.GOLPE_UNVERIFIED.join(", "));
+      warnings.push("tabelas 2 (textos) e 3 (atributos) ficam como estão no molde do Runtime.");
+    }
+  }
+  return { files: out, warnings };
+}
+
+// ---- pack.tbs: lista dos arquivos da pasta. O campo "extra" (4 bytes) o jogo não lê; entradas novas ficam sem ele.
+
+// O Runtime numera todos os arquivos em sequência (000.png ... 016.png, depois 017.wav ...). O ModTool numera por tipo (png00.png, wav00.wav).
+function renameRuntimeMedia(list, warnings) {
+  const isRt = (n) => /^\d{3}\.(png|wav)$/i.test(n);
+  const num = (n) => Number(n.slice(0, 3));
+  const rtPng = list.filter((f) => isRt(f.name) && /\.png$/i.test(f.name)).sort((a, b) => num(a.name) - num(b.name));
+  const rtWav = list.filter((f) => isRt(f.name) && /\.wav$/i.test(f.name)).sort((a, b) => num(a.name) - num(b.name));
+  if (!rtPng.length && !rtWav.length) return list;
+  const pad = (n) => String(n).padStart(2, "0");
+  const taken = new Set(list.filter((f) => !isRt(f.name)).map((f) => f.name.toLowerCase()));
+  const map = new Map();
+  if (rtPng.length && num(rtPng[0].name) !== 0) warnings.push(`Os PNG do Runtime começam em ${rtPng[0].name}, não em 000.png. Os sprites usam a posição do PNG como número da hoja: confira.`);
+  rtPng.forEach((f) => map.set(f, "png" + pad(num(f.name)) + ".png"));
+  const nP = rtPng.length;
+  let base = nP;
+  if (rtWav.length && num(rtWav[0].name) !== nP) { base = num(rtWav[0].name); warnings.push(`O primeiro WAV do Runtime é ${rtWav[0].name} (esperado ${String(nP).padStart(3, "0")}.wav, logo após os ${nP} PNG). Numerei os WAV a partir de wav00 na ordem em que aparecem.`); }
+  rtWav.forEach((f) => map.set(f, "wav" + pad(num(f.name) - base) + ".wav"));
+  const gapP = rtPng.some((f, i) => num(f.name) !== num(rtPng[0].name) + i), gapW = rtWav.some((f, i) => num(f.name) !== num(rtWav[0].name) + i);
+  if (gapP || gapW) warnings.push("Há buracos na numeração dos arquivos do Runtime. O ModTool não aceita pular números: confira os nomes gerados.");
+  const out = list.map((f) => { const nn = map.get(f); if (!nn) return f; if (taken.has(nn.toLowerCase())) { warnings.push(`${f.name} não foi renomeado: já existe ${nn}.`); return f; } return { ...f, name: nn, from: f.name }; });
+  const show = (a) => a.length ? `${a.length} (${a[0].name} → ${map.get(a[0])}${a.length > 1 ? " … " + a[a.length - 1].name + " → " + map.get(a[a.length - 1]) : ""})` : "";
+  warnings.push("Nomes do Runtime convertidos para o padrão do ModTool: PNG " + (show(rtPng) || "0") + "; WAV " + (show(rtWav) || "0") + ".");
+  return out;
+}
+function genPack(inp) {
+  const warnings = [];
+  const extras = new Map(); let pkg = inp.pkg || "";
+  if (inp.base) {
+    const mp = /package\s+"([^"]*)"/.exec(inp.base); if (mp && !pkg) pkg = mp[1];
+    for (const m of inp.base.matchAll(/^\s*(\w+)\s+"([^"]+)"\s+extra\s*=\s*(0x[0-9a-fA-F]+)\s*;/gm)) extras.set(m[2], m[3]);
+  }
+  if (!pkg) { pkg = "char00.pac"; warnings.push("Nome do pacote não informado: usei char00.pac. Troque pelo nome certo (ex.: char01.pac)."); }
+  if (!/\.pac$/.test(pkg)) pkg += ".pac";
+  const names = [...new Set(renameRuntimeMedia(inp.names.map((n) => ({ name: n })), warnings).map((f) => f.name))];
+  const num = (n) => Number((/(\d+)/.exec(n) || [0, 1e9])[1]);
+  const imgs = names.filter((n) => /\.png$/i.test(n)).sort((a, b) => num(a) - num(b) || a.localeCompare(b));
+  const wavs = names.filter((n) => /\.wav$/i.test(n)).sort((a, b) => num(a) - num(b) || a.localeCompare(b));
+  const line = (kind, name) => { const e = extras.get(name); const q = '"' + name + '"'; return e ? `    ${kind.padEnd(7)} ${q.padEnd(13)} extra = ${e};` : `    ${kind.padEnd(7)} ${q};`; };
+  const out = [`package "${pkg}" {`];
+  for (const n of imgs) out.push(line("image", n).replace(/(image\s+"[^"]+")(\s+)extra/, (m, a) => a + " ".repeat(Math.max(3, 14 - a.length + 7)) + "extra").replace(/\s+extra/, (m) => m));
+  out.push(line("tables", "tables.tbs"), line("sprites", "sprites.tbs"), line("anim", "anim.tbs"));
+  for (const n of wavs) out.push(line("sound", n));
+  out.push('    info    "info.tbs";', "}");
+  const nw = names.filter((n) => !extras.has(n)).length;
+  if (inp.base && nw) warnings.push(`${nw} arquivo(s) não estavam no pack.tbs de base e entraram sem "extra" (o jogo não lê esse campo).`);
+  if (inp.base) { const gone = [...extras.keys()].filter((n) => !names.includes(n) && !/\.tbs$/.test(n)); if (gone.length) warnings.push("Saíram do pack.tbs por não estarem na pasta: " + gone.join(", ")); }
+  if (!imgs.length) warnings.push("Nenhum PNG selecionado.");
+  return { files: { "pack.tbs": out.join("\n") + "\n" }, warnings };
+}
+
+// ---- .tbmod: zip com paquete.tbs + pasta charNN/ (é o que o ModTool importa direto)
+function buildTbmod(inp) { // inp: {anim, sprites, tables (strings .tbs), files:[{name,data}], numero, nombre}
+  const warnings = [];
+  const num = Math.max(0, Math.floor(Number(inp.numero) || 0));
+  const dir = "char" + String(num).padStart(2, "0");
+  const nombre = (inp.nombre || "CHAR" + String(num).padStart(2, "0")).replace(/"/g, "");
+  const media = renameRuntimeMedia(inp.files.filter((f) => /\.(png|wav)$/i.test(f.name)), warnings);
+  const png = media.filter((f) => /\.png$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const wav = media.filter((f) => /\.wav$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const gaps = (list, pre) => list.some((f, i) => f.name.toLowerCase() !== pre + String(i).padStart(2, "0") + "." + pre.slice(0, 3).replace("png", "png").replace("wav", "wav"));
+  if (gaps(png, "png")) warnings.push("Os PNG não estão numerados em sequência a partir de png00 (png00.png, png01.png...). O ModTool usa a posição como número da hoja: renomeie sem pular números.");
+  if (gaps(wav, "wav")) warnings.push("Os WAV não estão numerados em sequência a partir de wav00. Renomeie sem pular números.");
+  if (!png.length) warnings.push("Nenhum PNG selecionado: o personagem fica sem imagens.");
+  if (inp.sprites) { try { const maxSheet = Math.max(-1, ...X.parseSpritesTbs(inp.sprites).map((s) => s.sheet)); if (maxSheet >= png.length) warnings.push(`sprites.tbs usa a hoja ${maxSheet}, mas só há ${png.length} PNG(s).`); } catch (e) { warnings.push("sprites.tbs ilegível: " + e.message); } }
+  if (inp.anim) { try { const m = T.parseAnim(inp.anim, () => {}); let maxV = -1; for (const a of m.anos) for (const f of a.frames) if (f.sound !== null && f.sound >= 80) maxV = Math.max(maxV, f.sound - 80); if (maxV >= wav.length) warnings.push(`anim.tbs pede a voz ${maxV} (sound = ${maxV + 80}), mas só há ${wav.length} WAV(s).`); } catch (e) { warnings.push("anim.tbs ilegível: " + e.message); } }
+  const x0 = "extra = 0x00000000;";
+  const pack = [`package "${dir}.pac" {`];
+  for (const f of png) pack.push(`    image "${f.name}" ${x0}`);
+  for (const f of wav) pack.push(`    sound "${f.name}" ${x0}`);
+  pack.push(`    sprites "sprites.tbs" ${x0}`, `    anim "anim.tbs" ${x0}`, `    tables "tables.tbs" ${x0}`, "}");
+  const entries = [
+    { name: "paquete.tbs", data: `paquete {\n    version = 1;\n    tipo    = personaje;\n    numero  = ${num};\n    nombre  = "${nombre}";\n}\n` },
+    { name: dir + "/", data: "" },
+    { name: dir + "/info.tbs", data: `info {\n    name = "${nombre}";\n}\n` },
+  ];
+  for (const f of png) entries.push({ name: dir + "/" + f.name, data: f.data });
+  for (const f of wav) entries.push({ name: dir + "/" + f.name, data: f.data });
+  if (inp.sprites) entries.push({ name: dir + "/sprites.tbs", data: inp.sprites });
+  if (inp.anim) entries.push({ name: dir + "/anim.tbs", data: inp.anim });
+  if (inp.tables) entries.push({ name: dir + "/tables.tbs", data: inp.tables });
+  entries.push({ name: dir + "/pack.tbs", data: pack.join("\n") + "\n" });
+  if (!inp.anim || !inp.sprites || !inp.tables) warnings.push("Faltou anim.tbs, sprites.tbs ou tables.tbs: o pacote saiu incompleto.");
+  return { bytes: Z.buildZip(entries), filename: dir + ".tbmod", warnings };
+}
+module.exports = { rtToTk, tkToRt, genPack, buildTbmod };
+
+
+
+
+};
+__m['./tbconv_pac.js']=function(module,exports){
+
+// .pac (formato do jogo) -> arquivos do ModTool (anim.tbs, sprites.tbs, tables.tbs, pack.tbs, info.tbs, pngNN.png, wavNN.wav) -> .tbmod
+// O formato dos binários vem do código-fonte do Runtime (Dac.read, Cnv, BinExtractor) e foi conferido contra o que o ModTool exporta.
+const C = require("./tbconv_core.js");
+const T = require("./tbconv_tk.js");
+const X = require("./tbconv_tables.js");
+const Z = require("./tbconv_zip.js");
+
+const u16 = (b, p) => b[p] | (b[p + 1] << 8);
+const s16 = (b, p) => (u16(b, p) << 16) >> 16;
+const i32 = (b, p) => (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24));
+const u32 = (b, p) => i32(b, p) >>> 0;
+const hex8 = (b) => "0x" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+
+// ---------------------------------------------------------------- container: u16 contagem, depois entradas de 16 bytes (offset u32, tamanho u32, tipo[4], extra[4])
+function readPac(b) {
+  if (b.length < 2) throw new Error("arquivo pequeno demais para ser um .pac");
+  const n = u16(b, 0), base = 2 + n * 16;
+  if (n === 0 || base > b.length) throw new Error("não parece um .pac (cabeçalho inválido)");
+  const ents = [];
+  for (let i = 0; i < n; i++) {
+    const p = 2 + i * 16, off = u32(b, p), size = u32(b, p + 4);
+    let type = ""; for (let k = 8; k < 12 && b[p + k]; k++) type += String.fromCharCode(b[p + k]);
+    if (base + off + size > b.length) throw new Error(`entrada ${i} (${type}) passa do fim do arquivo`);
+    ents.push({ i, type, extra: hex8(b.subarray(p + 12, p + 16)), data: b.subarray(base + off, base + off + size) });
+  }
+  return ents;
+}
+
+// ---------------------------------------------------------------- DAC binário -> modelo (o mesmo de dacToModel/parseAnim)
+function decodeDac(b, warn) {
+  if (b.length < 8) throw new Error("DAC pequeno demais");
+  const count = u16(b, 2), tableOff = u16(b, 4), dataOff = u16(b, 6);
+  const model = { count, anos: [] };
+  let maxEnd = 0;
+  for (let ai = 0; ai < count; ai++) {
+    const ptr = s16(b, tableOff + ai * 2);
+    if (ptr === -1) continue;
+    let p = dataOff + (ptr << 2);
+    const pflags = b[p++], mptCount = b[p++];
+    const ano = { n: ai, priority: null, links: [], frames: [] };
+    if (pflags & 4) { ano.priority = b[p++]; }                                        // byte: o ModTool escreve sem sinal
+    if (pflags & 2) {
+      const nl = b[p++];
+      for (let i = 0; i < nl; i++) { const bx = s16(b, p), by = s16(b, p + 2), fl = u16(b, p + 4); p += 6; ano.links.push({ target: fl & 0x0FFF, flag: fl >> 12, ox: bx, oy: by }); }
+    }
+    const mptBase = p;
+    for (let mi = 0; mi < mptCount; mi++) {
+      let q = u16(b, mptBase + mi * 2) + mptBase + mptCount * 2;
+      const f0 = b[q++];
+      const f = { time: null, sprite: -1, origin: null, sound: null, spd: null, keep: false, loop: false, flipX: false, flipY: false, wactRest: 0, render: null, options: null, stmts: [] };
+      if (f0 & 0x20) f.time = b[q++];
+      f.sprite = s16(b, q); q += 2;
+      if (f0 & 0x01) { f.origin = [s16(b, q), s16(b, q + 2)]; q += 4; }
+      if (f0 & 0x02) {
+        const w = u16(b, q); q += 2;
+        f.loop = !!(w & 1); f.flipX = !!(w & 16); f.flipY = !!(w & 32); f.keep = !!(w & 64); f.wactRest = w & ~(1 | 16 | 32 | 64);
+        if (f.wactRest) warn(`ano_${ai}: wActFlag ${w} tem bits sem equivalente no ModTool (${f.wactRest})`);
+      }
+      if (f0 & 0x08) f.sound = b[q++];
+      if (f0 & 0x04) {
+        const mf = b[q++]; f.spd = {};
+        if (mf & 1) { f.spd.x = i32(b, q); q += 4; }
+        if (mf & 2) { f.spd.y = i32(b, q); q += 4; }
+        if (mf & 4) { f.spd.ax = i32(b, q); q += 4; }
+        if (mf & 8) { f.spd.ay = i32(b, q); q += 4; }
+      }
+      if (f0 & 0x10) {
+        const nh = b[q++];
+        for (let i = 0; i < nh; i++) {
+          const hf = b[q++]; let x, y, w, h;
+          if (hf & 0x80) { x = s16(b, q); y = s16(b, q + 2); w = s16(b, q + 4); h = s16(b, q + 6); q += 8; }
+          else { x = (b[q] << 24) >> 24; y = (b[q + 1] << 24) >> 24; w = b[q + 2]; h = b[q + 3]; q += 4; }
+          const st = C.flagToStmt(hf & 0x7F, [x, y, w, h], (m) => warn(`ano_${ai}: ${m}`));
+          if (st) f.stmts.push(st);
+        }
+      }
+      if (f0 & 0x40) {
+        const fl = u16(b, q), d = [b[q + 2], b[q + 3], b[q + 4], b[q + 5]]; q += 6;
+        f.options = { power: d[0], damage: d[1], tween: d[2], wall: !!(fl & 2048), effect: (fl >> 12) & 15, cancel: !!(fl & 512), rest: fl & ~(0xF000 | 512 | 2048) };
+        if (d[2] > 1 || d[3] !== 0) warn(`ano_${ai}: OPT.DATA ${d.join(",")} tem valores sem equivalente no ModTool`);
+      }
+      if (f0 & 0x80) { f.render = { rot: s16(b, q), alpha: s16(b, q + 2), zx: s16(b, q + 4), zy: s16(b, q + 6) }; q += 8; }
+      if (q > maxEnd) maxEnd = q;
+      ano.frames.push(f);
+    }
